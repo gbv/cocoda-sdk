@@ -10,6 +10,7 @@
 
 - [Install](#install)
 - [Usage](#usage)
+  - [Command line client](#command-line-client)
   - [Import](#import)
   - [Multiple Instances](#multiple-instances)
   - [Configuration](#configuration)
@@ -41,6 +42,10 @@ We also provide a browser bundle <https://cdn.jsdelivr.net/npm/cocoda-sdk@2/dist
 [![](https://data.jsdelivr.com/v1/package/npm/cocoda-sdk/badge?style=rounded)](https://www.jsdelivr.com/package/npm/cocoda-sdk)
 
 ## Usage
+
+### Command line client
+
+The command line client `cdk` does not cover all functionality but it can be used for common queries and testing.
 
 ### Import
 cocoda-sdk exports a default instance, so the same object is used on each import of cocoda-sdk. We recommend using this instance over creating one's own.

@@ -9,7 +9,7 @@ function usage(msg) {
   if (msg) {
     console.error(msg + "\n")
   }
-  console.error(`Usage: cdk [-c|--connection service.json] <method> [key=value ...]'
+  console.error(`Usage: cdk [-c|--connection service.json|url] [-a apitype -e endpoint] <method> [key=value ...]'
 
 Call a read-only method of a service service via cocoda-sdk',
 
@@ -38,8 +38,7 @@ function parseValue(value) {
 }
 
 const args = process.argv.slice(2)
-let connection = "service.json"
-let method
+let connection, api, endpoint, method
 const search = []
 const params = {}
 
@@ -47,6 +46,15 @@ for (let i = 0; i < args.length; i++) {
   const arg = args[i]
   if (arg === "-c" || arg === "--connection") {
     connection = args[++i]
+    continue
+  } else if (arg === "-a" || arg === "--api") {
+    api = args[++i]
+    if (api.match(/^[a-z0-9-]+$/)) {
+      api = `http://bartoc.org/api-type/${api}`
+    }
+    continue
+  } else if (arg === "-e" || arg === "--endpoint") {
+    endpoint = args[++i]
     continue
   } else if (arg === "-h" || arg === "--help") {
     usage()
@@ -62,16 +70,37 @@ for (let i = 0; i < args.length; i++) {
   }
 }
 
-if (connection[0] != "/") {
-  connection = path.resolve(process.cwd(), connection)
+let config
+
+if (connection?.startsWith("http://") || connection?.startsWith("https://")) {
+  config = await fetch(connection).then(res => res.json())
+  if (Array.isArray(config)) {
+    config = config[0]
+  }
+} else if (!connection && api && endpoint) {
+  config = { api, endpoint }
+} else {
+  connection ||= "service.json"
+  if (connection[0] != "/") {
+    connection = path.resolve(process.cwd(), connection)
+  }
+  if (!fs.existsSync(connection)) {
+    usage(`Missing connection file ${connection}`)
+  }
+  config = JSON.parse(fs.readFileSync(connection, "utf8"))
 }
-if (!fs.existsSync(connection)) {
-  usage(`Missing connection file ${connection}`)
+
+if (Array.isArray(config.services)) {
+  config = config.services.find(s => s.api && s.endpoint)
+} else if (Array.isArray(config.API)) { // deprecated
+  config = config.API.map(({ type, url }) => ({ api: type, endpoint: url })).find(s => s.api && s.endpoint)
 }
-const config = JSON.parse(fs.readFileSync(connection, "utf8"))
+
+api ||= config.api
+endpoint ||= config.endpoint
 
 addAllProviders()
-const service = cdk.initializeRegistry(config)
+const service = cdk.initializeRegistry({ api, endpoint })
 service.logRequest = url => console.error(url)
 
 if (!method) {
@@ -110,7 +139,7 @@ if (search.length) {
   params["search"] = search.join(" ")
 }
 
-console.error(`${service.constructor.name} with endpoint ${config.endpoint}`)
+console.error(`${service.constructor.name} with endpoint ${endpoint}`)
 console.error(`${method} ${JSON.stringify(params)}`)
 
 const result = await service[method](params)
