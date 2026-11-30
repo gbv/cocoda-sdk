@@ -1,3 +1,8 @@
+# 3.10.0
+
+- Extend command line client
+- Extend Skosmos provider
+
 # 3.9.0
 
 - Remove exported but undocumented `utils` object with utility functions
