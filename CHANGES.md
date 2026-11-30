@@ -1,4 +1,4 @@
-# 3.10.0
+# 3.9.1
 
 - Extend command line client
 - Extend Skosmos provider
