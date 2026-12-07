@@ -20,6 +20,7 @@ const missing = mockRequests(provider.axios, {
   "https://terminology.services.base4nfdi.de/api-gateway/collections": "collections.json",
   "https://terminology.services.base4nfdi.de/api-gateway/collections?id=2e755479-67bb-411b-9e42-e40d56625178": "collection-2e755479-67bb-411b-9e42-e40d56625178.json",
   "https://terminology.services.base4nfdi.de/api-gateway/collections?id=https%3A%2F%2Fw3id.org%2Fts4nfdi%2Fcollection%2F2e755479-67bb-411b-9e42-e40d56625178": "collection-2e755479-67bb-411b-9e42-e40d56625178.json",
+  "https://terminology.services.base4nfdi.de/api-gateway/artefacts/gndo/resources/concepts/roots": "concepts-gndo-roots.json",
 })
 
 after(() => missing.forEach(url => console.log(`Missing response for: ${url}`)))
@@ -151,3 +152,19 @@ describe("ModApiProvider.getConcepts", () => {
   })
 })
 
+describe("ModApiProvider.getTop", () => {
+
+  it("getTopViaUri", async () => {
+    const config = {scheme: { uri: schemeUriDefault }, limit: 10 }
+    const concepts = await provider.getTop(config)
+    assert(Array.isArray(concepts))
+    assert.equal(concepts.length, 8)
+  })
+
+  it("getTopViaShortForm", async () => {
+    const config = {scheme: { short: specificSchemeDefault }, limit: 10 }
+    const concepts = await provider.getTop(config)
+    assert(Array.isArray(concepts))
+    assert.equal(concepts.length, 8)
+  })
+})

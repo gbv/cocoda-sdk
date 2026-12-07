@@ -423,6 +423,16 @@ export default class ModApiProvider extends BaseProvider {
     return await this._request(url)
   }
 
+  async _getTopMod(scheme) {
+    // /artefacts/<schemeShort>/resources/classes/roots or /artefacts/<schemeShort>/resources/concepts/roots
+    let schemeShort = await this._schemeShortFromObj(scheme)
+    if (!schemeShort) {
+      return []
+    }
+    const url = this._getApiUrl(`artefacts/${encodeURIComponent(schemeShort)}/resources/concepts/roots`, null)
+    return await this._request(url)
+  }
+
   // UTILITIES
 
   _containsString(obj, searchString) {
@@ -614,6 +624,31 @@ export default class ModApiProvider extends BaseProvider {
       }
     } else if (scheme) {
       const conceptsMod = await this._getConceptsModLimit(scheme, limit)
+      for (const conceptMod of conceptsMod) {
+        const conceptJ = await this._artefactToJSKOS(conceptMod)
+        if (conceptJ) {
+          concept_results.push(conceptJ)
+        } else {
+          console.warn("JSKOS transformation failed for concept: ", conceptMod)
+        }
+      }
+    }
+    return concept_results
+  }
+
+  /**
+ * Retrieves all concepts from the MOD API.
+ *
+ * @param {Object} params - The options object.
+ * @param {string} params.scheme - A scheme object to request concepts from a specific scheme.
+ * @param {Object} [params._config] - Additional config options.
+ * @returns {Promise<Array>} An array of JSKOS concepts.
+ * @async
+ */
+  async getTop({scheme, ..._config}) {
+    let concept_results = []
+    if (scheme) {
+      const conceptsMod = await this._getTopMod(scheme, _config)
       for (const conceptMod of conceptsMod) {
         const conceptJ = await this._artefactToJSKOS(conceptMod)
         if (conceptJ) {
