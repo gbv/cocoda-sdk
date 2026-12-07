@@ -33,7 +33,26 @@ export default class ModApiProvider extends BaseProvider {
     occurrences: false,
   }
 
-  // #### CUSTOM METHODS ####
+  // #### API REQUESTS ####
+
+  async _request(url, ..._config) {
+    if (!url) {
+      return
+    }
+    const result = await this.axios({
+      method: "get",
+      url,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      _skipAdditionalParameters: true,
+      ..._config,
+    })
+    if (!result?._url || Object.keys(result).length != 1){
+      return result
+    }
+  }
 
   /**
    * Constructs the full API URL for a given endpoint.
@@ -62,6 +81,13 @@ export default class ModApiProvider extends BaseProvider {
       result += (result.includes("?") ? "&" : "?") + paramString
     }
     return result
+  }
+
+  /**
+   * @private
+   */
+  get _language() {
+    return this._jskos.language || this.languages[0] || this._defaultLanguages[0] || "en"
   }
   
   /*
@@ -166,18 +192,13 @@ export default class ModApiProvider extends BaseProvider {
       }
     }
     if (artefact.label){
-      item.prefLabel = {}
-      item.prefLabel[lan] = artefact.label
-      // item.prefLabel[lan] = []
-      // item.prefLabel[lan].push(artefact.label)
+      item.prefLabel = { [lan]: artefact.label }
     }
     if (artefact.synonyms){
-      item.altLabel = {}
-      item.altLabel[lan] = artefact.synonyms
+      item.altLabel = { [lan]: artefact.synonyms }
     }
     if (artefact.descriptions){
-      item.definition = {}
-      item.definition[lan] = artefact.descriptions
+      item.definition = { [lan]: artefact.descriptions }
     }
     if (artefact.language){
       item.languages = artefact.language
@@ -263,33 +284,12 @@ export default class ModApiProvider extends BaseProvider {
 
     return item
   }
-
-  // #### API REQUESTS ####
-
-  async _request(url, ..._config) {
-    if (!url) {
-      return
-    }
-    const result = await this.axios({
-      method: "get",
-      url,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      _skipAdditionalParameters: true,
-      ..._config,
-    })
-    if (!result?._url || Object.keys(result).length != 1){
-      return result
-    }
-  }
   
   // API REQUESTS REGISTRIES
 
   async _getRegistriesMod() {
     //https://terminology.services.base4nfdi.de/api-gateway/collections/
-    const url = this._getApiUrl("collections/", null)
+    const url = this._getApiUrl("collections", null)
     return await this._request(url)
   }
 
@@ -302,13 +302,18 @@ export default class ModApiProvider extends BaseProvider {
   }
 
   async _getRegistryMod(registryParam) {
-    // filter from https://terminology.services.base4nfdi.de/api-gateway/collections/
+    // filter from https://terminology.services.base4nfdi.de/api-gateway/collections?id=...
+    const url = this._getApiUrl("collections", {id: registryParam.id})
+    const artifact = await this._request(url)
+    return artifact
+    /*
     const artifacts = await this._getRegistriesMod()
     for (const registry of artifacts) {
       if (registry.id && registry.id === registryParam.id) {
         return registry
       }
     }
+      */
   }
 
   // API REQUESTS SCHEMES
@@ -619,13 +624,6 @@ export default class ModApiProvider extends BaseProvider {
       }
     }
     return concept_results
-  }
-
-  /**
-   * @private
-   */
-  get _language() {
-    return this._jskos.language || this.languages[0] || this._defaultLanguages[0] || "en"
   }
 
   /**

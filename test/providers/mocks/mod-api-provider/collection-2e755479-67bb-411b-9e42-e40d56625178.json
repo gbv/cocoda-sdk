@@ -1,0 +1,63 @@
+{
+  "label": "NFDI4Health test",
+  "creator": "0000-0002-0660-7597",
+  "description": "Test collection for terminologies used in the NFDI4Health consortium.",
+  "isPublic": true,
+  "collaborators": [],
+  "terminologies": [
+    {
+      "uri": "http://purl.obolibrary.org/obo/foodon.owl",
+      "label": "foodon",
+      "source": "ebi",
+      "type": "DATABASE"
+    },
+    {
+      "uri": "http://bartoc.org/en/node/20287",
+      "label": "ISO639",
+      "source": "coli-conc",
+      "type": "DATABASE"
+    },
+    {
+      "uri": "https://w3id.org/biopragmatics/resources/mesh/mesh.owl.gz",
+      "label": "mesh",
+      "source": "ebi",
+      "type": "DATABASE"
+    },
+    {
+      "uri": "http://purl.obolibrary.org/obo/ncbitaxon.owl",
+      "label": "ncbitaxon",
+      "source": "ebi",
+      "type": "DATABASE"
+    },
+    {
+      "uri": "http://purl.obolibrary.org/obo/ncit.owl",
+      "label": "ncit",
+      "source": "ebi",
+      "type": "DATABASE"
+    },
+    {
+      "uri": "http://purl.obolibrary.org/obo/uberon.owl",
+      "label": "uberon",
+      "source": "ebi",
+      "type": "DATABASE"
+    },
+    {
+      "uri": "http://snomed.info/sct/900000000000207008",
+      "label": "snomed",
+      "source": "ebi",
+      "type": "DATABASE"
+    }
+  ],
+  "statistics": [
+    {
+      "created": "2026-11-16",
+      "count": {
+        "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property": 1118,
+        "http://www.w3.org/2002/07/owl#Class": 4033266,
+        "http://www.w3.org/2002/07/owl#NamedIndividual": 502,
+        "http://www.w3.org/2004/02/skos/core#Concept": 0
+      }
+    }
+  ],
+  "@id": "https://w3id.org/ts4nfdi/collection/2e755479-67bb-411b-9e42-e40d56625178"
+}

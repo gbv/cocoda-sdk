@@ -17,7 +17,9 @@ const missing = mockRequests(provider.axios, {
   "https://terminology.services.base4nfdi.de/api-gateway/artefacts/gndo": "scheme-gndo.json",
   "https://terminology.services.base4nfdi.de/api-gateway/artefacts/gndo/resources/concepts": "concepts-gndo.json",
   "https://terminology.services.base4nfdi.de/api-gateway/artefacts/gnd/resources/concepts/4179484-9": "concept-4179484-9.json",
-  "https://terminology.services.base4nfdi.de/api-gateway/collections/": "collections.json",
+  "https://terminology.services.base4nfdi.de/api-gateway/collections": "collections.json",
+  "https://terminology.services.base4nfdi.de/api-gateway/collections?id=2e755479-67bb-411b-9e42-e40d56625178": "collection-2e755479-67bb-411b-9e42-e40d56625178.json",
+  "https://terminology.services.base4nfdi.de/api-gateway/collections?id=https%3A%2F%2Fw3id.org%2Fts4nfdi%2Fcollection%2F2e755479-67bb-411b-9e42-e40d56625178": "collection-2e755479-67bb-411b-9e42-e40d56625178.json",
 })
 
 after(() => missing.forEach(url => console.log(`Missing response for: ${url}`)))
@@ -30,7 +32,7 @@ const schemeUriDefault = "https://d-nb.info/standards/elementset/gnd#"
 const schemeUriDefault2 = "https://lobid.org/gnd"
 const conceptUriDefault = "https://d-nb.info/gnd/4179484-9"
 const conceptNotationDefault = "4179484-9"
-const registryID = "dc45621d-7e40-47ce-9616-4133f0b54edf"
+const registryID = "https://w3id.org/ts4nfdi/collection/2e755479-67bb-411b-9e42-e40d56625178"
 
 describe("ModApiProvider.getRegistries", () => {
 
@@ -60,6 +62,8 @@ describe("ModApiProvider.getRegistries", () => {
     assert(Array.isArray(registries))
     assert.equal(registries.length, 1)
     assert(registries[0].prefLabel?.en)
+    assert(registries[0].uri)
+    assert.equal(registries[0].uri, registryID)
   })
 
   it("allRegistrySpecific", async () => {
