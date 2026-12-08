@@ -147,6 +147,19 @@ export default class ModApiProvider extends BaseProvider {
   }
   */
 
+  _artefactsToJSKOS(artefacts) {
+    let concept_results = []
+    for (const artefact of artefacts) {
+      const concept = this._artefactToJSKOS(artefact)
+      if (concept) {
+        concept_results.push(concept)
+      } else {
+        console.warn("JSKOS transformation failed for concept: ", artefact)
+      }
+    }
+    return concept_results
+  }
+
   // _modToJskosManual(artefact) {
   _artefactToJSKOS(artefact) {
     const lan = artefact.language || this._language || "en"
@@ -424,7 +437,7 @@ export default class ModApiProvider extends BaseProvider {
   }
 
   async _getTopMod(scheme) {
-    // /artefacts/<schemeShort>/resources/classes/roots or /artefacts/<schemeShort>/resources/concepts/roots
+    // /artefacts/<schemeShort>/resources/concepts/roots
     let schemeShort = await this._schemeShortFromObj(scheme)
     if (!schemeShort) {
       return []
@@ -573,7 +586,6 @@ export default class ModApiProvider extends BaseProvider {
    * @async
    */
   async getSchemes({schemes, limit, ..._config}) {
-    let schemes_results = []
     let artefacts = []
     if (schemes) {
       for (const s of schemes) {
@@ -585,16 +597,7 @@ export default class ModApiProvider extends BaseProvider {
     } else {
       artefacts = await this._getSchemesModLimit(limit)
     }
-
-    for (const artefact of artefacts) {
-      let scheme = await this._artefactToJSKOS(artefact)
-      if (scheme) {
-        schemes_results.push(scheme)
-      } else {
-        console.warn("JSKOS transformation failed for artefact: ", artefact)
-      }
-    }
-    return schemes_results
+    return this._artefactsToJSKOS(artefacts)
   }
 
   /**
@@ -609,31 +612,20 @@ export default class ModApiProvider extends BaseProvider {
  * @async
  */
   async getConcepts({concepts, scheme, limit, ..._config}) {
-    let concept_results = []
     if (concepts) {
+      let conceptsMod = []
       for (const concept of concepts) {
         let conceptMod = await this._getConceptMod(concept)
         if (conceptMod) {
-          const concept = await this._artefactToJSKOS(conceptMod)
-          if (concept) {
-            concept_results.push(concept)
-          } else {
-            console.warn("JSKOS transformation failed for concept: ", conceptMod)
-          }
+          conceptsMod.push(conceptMod)
         }
       }
+      return this._artefactsToJSKOS(conceptsMod)
     } else if (scheme) {
-      const conceptsMod = await this._getConceptsModLimit(scheme, limit)
-      for (const conceptMod of conceptsMod) {
-        const conceptJ = await this._artefactToJSKOS(conceptMod)
-        if (conceptJ) {
-          concept_results.push(conceptJ)
-        } else {
-          console.warn("JSKOS transformation failed for concept: ", conceptMod)
-        }
-      }
+      const schemaConceptsMod = await this._getConceptsModLimit(scheme, limit)
+      return this._artefactsToJSKOS(schemaConceptsMod)
     }
-    return concept_results
+    return []
   }
 
   /**
@@ -646,19 +638,11 @@ export default class ModApiProvider extends BaseProvider {
  * @async
  */
   async getTop({scheme, ..._config}) {
-    let concept_results = []
     if (scheme) {
       const conceptsMod = await this._getTopMod(scheme, _config)
-      for (const conceptMod of conceptsMod) {
-        const conceptJ = await this._artefactToJSKOS(conceptMod)
-        if (conceptJ) {
-          concept_results.push(conceptJ)
-        } else {
-          console.warn("JSKOS transformation failed for concept: ", conceptMod)
-        }
-      }
+      return this._artefactsToJSKOS(conceptsMod)
     }
-    return concept_results
+    return []
   }
 
   /**
