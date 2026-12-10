@@ -44,7 +44,7 @@ export default class ModApiProvider extends BaseProvider {
       url,
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json",
+        Accept: "application/json, application/ld+json",
       },
       _skipAdditionalParameters: true,
       ..._config,
@@ -90,80 +90,23 @@ export default class ModApiProvider extends BaseProvider {
     return this._jskos.language || this.languages[0] || this._defaultLanguages[0] || "en"
   }
   
-  /*
-  _artefactToJSKOS(artefact) {
-    switch (this._jskos.transformation) {
-      //case "jsonld":
-      //  return this._modToJskosJsonLD(artefact)
-      case "manual":
-        return this._modToJskosManual(artefact)
-      default:
-        // If no specific transformation is set, default to JSON-LD conversion
-        return this._modToJskosJsonLD(artefact)
-    }
-  }
-
-  _modToJskosJsonLD(artefact) {
-    if (artefact["@id"]) {
-      delete artefact["@id"]
-    }
-
-    artefact["@context"] = context_mod["@context"]
-
-    return jsonld
-      .expand(artefact)
-      .then((expanded) => jsonld.compact(expanded, context_jskos))
-      .then((compacted) => {
-        jskos.clean(compacted)
-        delete compacted["@context"]
-        for (const key in compacted) {
-          if (compacted[key]?.["@none"]) {
-            compacted[key][this._language] = compacted[key]["@none"]
-            delete compacted[key]["@none"]
-          }
-        }
-        compacted = jskos.clean(compacted)
-        compacted = this._repairJsonLD(compacted)
-
-        return compacted
-      })
-  }
-
-  _repairJsonLD(json){
-    // This function is used to repair the JSON-LD context, translating erroneous keys
-    const map = {
-      narrower: "http://www.w3.org/2004/02/skos/core#narrower",
-      altLabel: "http://www.w3.org/2004/02/skos/core#altLabel",
-      definition: "http://www.w3.org/2004/02/skos/core#definition",
-    }
-
-    for (const key in map) {
-      if (json[map[key]]) {
-        json[key] = json[map[key]]
-        delete json[map[key]]
-      }
-    }
-    return json
-  }
-  */
-
-  _artefactsToJSKOS(artefacts) {
-    let concept_results = []
+  _artefactsToJSKOS(artefacts, type) {
+    let items = []
     for (const artefact of artefacts) {
-      const concept = this._artefactToJSKOS(artefact)
-      if (concept) {
-        concept_results.push(concept)
+      const item = this._artefactToJSKOS(artefact, type)
+      if (item) {
+        items.push(item)
       } else {
         console.warn("JSKOS transformation failed for concept: ", artefact)
       }
     }
-    return concept_results
+    return items
   }
 
   // _modToJskosManual(artefact) {
-  _artefactToJSKOS(artefact) {
+  _artefactToJSKOS(artefact, type) {
     const lan = artefact.language || this._language || "en"
-    const item = {}
+    const item = { type: [type] }
     // artefact.rightsHolder
     // artefact.backend_type
     // artefact.createdWith
@@ -180,17 +123,17 @@ export default class ModApiProvider extends BaseProvider {
     // artefact.semanticArtefactRelation
     // artefact.coverage
     // artefact.competencyQuestion
+    // artefact.title
+    // artefact.acronym
+    // artefact.accessRights
+      
     if (artefact.includedInDataCatalog) {
       item.api = [artefact.includedInDataCatalog]
     }
-    // artefact.accessRights
 
     // TYPES
-    if (artefact["@type"]) {
-      item["@type"] = artefact["@type"]
-    }
-    if (artefact.type) {
-      item.type = [artefact.type]
+    if (artefact.type && artefact.type !== type) {
+      item.type.push(artefact.type)
     }
 
     // NOTATION
@@ -210,22 +153,26 @@ export default class ModApiProvider extends BaseProvider {
     if (artefact.synonyms){
       item.altLabel = { [lan]: artefact.synonyms }
     }
-    if (artefact.descriptions){
-      item.definition = { [lan]: artefact.descriptions }
+    if (artefact.description) {
+      item.definition = { [lan]: artefact.description }
     }
     if (artefact.language){
       item.languages = artefact.language
     }
 
-    // URLS
-    if (artefact["@id"]) {
-      item.uri = artefact["@id"]
-    }
-    if (artefact.iri) {
-      item.iri = artefact.iri
+    // IRIs, URLs...
+    const ids = [ artefact["@id"], artefact.iri ].filter(Boolean)
+    if (ids.length) {
+      item.uri = ids.shift()
     }
     if (artefact.identifier) {
-      item.identifier = [artefact.identifier]
+      ids.push(artefact.identifier)
+    }
+    if (artefact.id) {
+      ids.push(artefact.id)
+    }
+    if (ids.length) {
+      item.identifier = ids
     }
     if (artefact.source) {
       item.source = [artefact.source]
@@ -280,19 +227,12 @@ export default class ModApiProvider extends BaseProvider {
       }).filter(Boolean)
     }
 
-
-    // artefact.title
     if (artefact.released){
       item.issued = artefact.released
     }
-    // artefact.acronym
     if (artefact.children){
       item.narrower = {}
-      item.narrower[lan] = artefact.children
-    }
-
-    if (artefact.id){
-      item.identifier = artefact.id
+      item.narrower[lan] = artefact.children.map(c => this._artefactToJSKOS(c, type))
     }
 
     return item
@@ -300,49 +240,25 @@ export default class ModApiProvider extends BaseProvider {
   
   // API REQUESTS REGISTRIES
 
-  async _getRegistriesMod() {
-    //https://terminology.services.base4nfdi.de/api-gateway/collections/
+  async _getRegistriesMod(limit) {
     const url = this._getApiUrl("collections", null)
-    return await this._request(url)
-  }
-
-  async _getRegistriesModLimit(limit) {
-    const artifacts = await this._getRegistriesMod()
-    if (limit && limit > 0) {
-      return artifacts.slice(0, limit)
-    }
-    return artifacts
+    const artifacts = await this._request(url)
+    return limit > 0 ? artifacts.slice(0, limit) : artifacts
   }
 
   async _getRegistryMod(registryParam) {
     // filter from https://terminology.services.base4nfdi.de/api-gateway/collections?id=...
     const url = this._getApiUrl("collections", {id: registryParam.id})
-    const artifact = await this._request(url)
-    return artifact
-    /*
-    const artifacts = await this._getRegistriesMod()
-    for (const registry of artifacts) {
-      if (registry.id && registry.id === registryParam.id) {
-        return registry
-      }
-    }
-      */
+    return this._request(url)
   }
 
   // API REQUESTS SCHEMES
 
-  async _getSchemesMod() {
+  async _getSchemesMod(limit) {
     //https://terminology.services.base4nfdi.de/api-gateway/artefacts
     const url = this._getApiUrl("artefacts", null)
-    return await this._request(url)
-  }
-
-  async _getSchemesModLimit(limit) {
-    const artifacts = await this._getSchemesMod()
-    if (limit && limit > 0) {
-      return artifacts.slice(0, limit)
-    }
-    return artifacts
+    const artifacts = await this._request(url)
+    return limit > 0 ? artifacts.slice(0, limit) : artifacts
   }
 
   async _getSchemeMod(schemeParam) {
@@ -545,11 +461,11 @@ export default class ModApiProvider extends BaseProvider {
         }
       }
     } else {
-      artefacts = await this._getRegistriesModLimit(limit)
+      artefacts = await this._getRegistriesMod(limit)
     }
 
     for (const artefact of artefacts) {
-      let scheme = await this._artefactToJSKOS(artefact)
+      let scheme = await this._artefactToJSKOS(artefact, "http://www.w3.org/ns/dcat#Catalog")
       if (scheme) {
         registry_results.push(scheme)
       } else {
@@ -573,7 +489,7 @@ export default class ModApiProvider extends BaseProvider {
     }
     let artefact = await this._getRegistryMod(registry)
     if (artefact) {
-      return await this._artefactToJSKOS(artefact)
+      return await this._artefactToJSKOS(artefact, "http://www.w3.org/ns/dcat#Catalog")
     }
   }
 
@@ -595,9 +511,9 @@ export default class ModApiProvider extends BaseProvider {
         }
       }
     } else {
-      artefacts = await this._getSchemesModLimit(limit)
+      artefacts = await this._getSchemesMod(limit)
     }
-    return this._artefactsToJSKOS(artefacts)
+    return this._artefactsToJSKOS(artefacts, "http://www.w3.org/2004/02/skos/core#ConceptScheme")
   }
 
   /**
@@ -620,10 +536,10 @@ export default class ModApiProvider extends BaseProvider {
           conceptsMod.push(conceptMod)
         }
       }
-      return this._artefactsToJSKOS(conceptsMod)
+      return this._artefactsToJSKOS(conceptsMod, "http://www.w3.org/2004/02/skos/core#Concept")
     } else if (scheme) {
       const schemaConceptsMod = await this._getConceptsModLimit(scheme, limit)
-      return this._artefactsToJSKOS(schemaConceptsMod)
+      return this._artefactsToJSKOS(schemaConceptsMod, "http://www.w3.org/2004/02/skos/core#Concept")
     }
     return []
   }
@@ -639,8 +555,8 @@ export default class ModApiProvider extends BaseProvider {
  */
   async getTop({scheme, ..._config}) {
     if (scheme) {
-      const conceptsMod = await this._getTopMod(scheme, _config)
-      return this._artefactsToJSKOS(conceptsMod)
+      const artefacts = await this._getTopMod(scheme, _config)
+      return this._artefactsToJSKOS(artefacts, "http://www.w3.org/2004/02/skos/core#Concept")
     }
     return []
   }

@@ -8,7 +8,7 @@
   "@type": "https://w3id.org/mod#SemanticArtefact",
   "obsolete": false,
   "language": null,
-  "source": "https://ts.berd-nfdi.de/ols4/api/v2",
+  "source": "https://ts.berd-nfdi.de/ols4/api",
   "type": "ontology",
   "descriptions": [
     "GND stands for Gemeinsame Normdatei (Integrated Authority File) and offers a broad range of elements to describe authorities. The GND originates from the German library community and aims to solve the name ambiguity problem in the library world."
