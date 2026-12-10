@@ -42,6 +42,9 @@ describe("ModApiProvider.getRegistries", () => {
     assert(Array.isArray(registries))
     assert.ok(registries.length > 5)
     for (const registry of registries){
+      assert(registry?.definition?.en)
+      assert(registry?.creator)
+      assert(registry?.type?.includes("http://www.w3.org/ns/dcat#Catalog"))
       assert(registry?.prefLabel?.en)
       assert(!Array.isArray(registry?.prefLabel?.en))
       assert(Array.isArray(registry.schemes))

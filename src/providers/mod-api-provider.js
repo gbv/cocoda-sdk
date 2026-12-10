@@ -44,7 +44,7 @@ export default class ModApiProvider extends BaseProvider {
       url,
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json",
+        Accept: "application/ld+json, application/json",
       },
       _skipAdditionalParameters: true,
       ..._config,
@@ -188,9 +188,15 @@ export default class ModApiProvider extends BaseProvider {
     // TYPES
     if (artefact["@type"]) {
       item["@type"] = artefact["@type"]
+      if (artefact["@type"] === "collection:Collection") {
+        item.type = ["http://www.w3.org/ns/dcat#Catalog"]
+      }
     }
     if (artefact.type) {
-      item.type = [artefact.type]
+      if (!item.type) {
+        item.type = []
+      }
+      item.type.push(artefact.type)
     }
 
     // NOTATION
@@ -210,8 +216,8 @@ export default class ModApiProvider extends BaseProvider {
     if (artefact.synonyms){
       item.altLabel = { [lan]: artefact.synonyms }
     }
-    if (artefact.descriptions){
-      item.definition = { [lan]: artefact.descriptions }
+    if (artefact.description){
+      item.definition = { [lan]: artefact.description }
     }
     if (artefact.language){
       item.languages = artefact.language
@@ -256,20 +262,17 @@ export default class ModApiProvider extends BaseProvider {
       item.license = [artefact.license]
     }
     // TODO: MOD API does not return proper creator URIs
-    /*
     if (artefact.creator) {
       item.creator = artefact.creator
     }
     // artefact.wasGeneratedBy
     if (artefact.contributor){
-      item.contributor = {}
-      item.contributor.prefLabel = {}
-      item.contributor.prefLabel[lan] = artefact.contributor
+      item.contributor = {prefLabel: { [lan]: artefact.contributor }}
     }
     if (artefact.publisher){
-      item.publisher = {}
-      item.publisher[lan] = artefact.publisher
+      item.publisher = {[lan]: artefact.publisher}
     }
+    /*
     */
 
     if (artefact.terminologies) {
