@@ -333,12 +333,10 @@ export class BaseProvider {
     // Set default retry config
     this.setRetryConfig()
 
-    this.client = client || new HTTPClient(this, {
+    this.client = client || new HTTPClient({
       timeout: this._jskos && this._jskos.timeout ? this._jskos.timeout : timeout_default,
     })
-    if (client instanceof HTTPClient) {
-      client.provider = this
-    }
+    this.client.enableIntercetors(this)
 
     const currentRequests = []
     for (let { method, type } of requestMethods) {

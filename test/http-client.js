@@ -35,7 +35,8 @@ describe("HTTPClient", () => {
       _auth: { bearerToken: "token" },
       _retryConfig: { methods: [], statusCodes: [], count: 0 },
     }
-    const client = new HTTPClient(provider)
+    const client = new HTTPClient()
+    client.enableIntercetors(provider)
     const result = await client.request({ method: "get", url })
 
     assert.equal(requestHeaders.authorization, "Bearer token")
@@ -65,7 +66,8 @@ describe("HTTPClient", () => {
         delay: 0,
       },
     }
-    const client = new HTTPClient(provider)
+    const client = new HTTPClient()
+    client.enableIntercetors(provider)
     const result = await client.request({ method: "get", url: url.replace("/items", "/retry") })
 
     assert.equal(retryCount, 2)

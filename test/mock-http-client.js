@@ -7,11 +7,15 @@ function buildURL(base, params) {
 
 export default class MockHTTPClient {
   constructor(provider) {
-    this.provider = provider
     this.handlers = []
     if (provider) {
+      this.enableIntercetors(provider)
       provider.client = this
     }
+  }
+
+  enableIntercetors(provider) {
+    this.provider = provider
   }
 
   onGet(url) {

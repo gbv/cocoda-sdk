@@ -10,7 +10,6 @@ describe("BaseProvider", () => {
     mock = new MockHTTPClient()
     const [registry = {}] = args
     const provider = new BaseProvider(registry, mock)
-    mock.provider = provider
     return provider
   }
 
@@ -32,12 +31,19 @@ describe("BaseProvider", () => {
     assert.notEqual(provider.client && provider.client.request, undefined)
   })
 
-  it("should attach an injected HTTPClient to the provider", () => {
+  it("should enable interceptors on an injected HTTPClient", () => {
     const client = new HTTPClient()
+    let interceptorProvider
+    const enableIntercetors = client.enableIntercetors.bind(client)
+    client.enableIntercetors = provider => {
+      interceptorProvider = provider
+      return enableIntercetors(provider)
+    }
     const provider = new BaseProvider({}, client)
 
     assert.equal(provider.client, client)
-    assert.equal(client.provider, provider)
+    assert.equal(interceptorProvider, provider)
+    assert.equal("provider" in client, false)
   })
 
   it("should have all request methods", async () => {

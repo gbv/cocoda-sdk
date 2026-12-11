@@ -11,13 +11,13 @@ function buildURL(base, query) {
 export default class HTTPClient {
   #axios
 
-  constructor(provider = null, { timeout = 0 } = {}) {
-    this.provider = provider
+  constructor({ timeout = 0 } = {}) {
     this.#axios = axios.create({ timeout })
+  }
 
+  enableIntercetors(provider) {
     this.#axios.interceptors.request.use((config = {}) => {
-      const provider = this.provider
-      if (provider && !config._skipAdditionalParameters) {
+      if (!config._skipAdditionalParameters) {
         config.params ||= {}
         config.params.language = [...new Set(
           [].concat((config.params.language ?? "").split(","), provider.languages, provider._defaultLanguages).filter(Boolean)),
@@ -40,9 +40,6 @@ export default class HTTPClient {
     })
 
     this.#axios.interceptors.response.use(({ data, headers = {}, config = {} }) => {
-      if (!this.provider) {
-        return data
-      }
       data = jskos.normalize(data)
       if (typeof data === "object") {
         const totalCount = parseInt(headers["x-total-count"])
@@ -53,12 +50,10 @@ export default class HTTPClient {
       }
       return data
     }, error => {
-      const provider = this.provider
       const count = error.config?._retryCount ?? 0
       const statusCode = error.response?.status
       if (
-        provider
-        && provider._retryConfig.methods.includes(error.config?.method)
+        provider._retryConfig.methods.includes(error.config?.method)
         && provider._retryConfig.statusCodes.includes(statusCode)
         && count < provider._retryConfig.count
       ) {
