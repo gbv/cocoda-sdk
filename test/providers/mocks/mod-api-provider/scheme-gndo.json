@@ -55,7 +55,7 @@
     "semanticArtefactRelation": "https://w3id.org/mod#semanticArtefactRelation",
     "modified": "http://purl.org/dc/terms/modified",
     "source_name": "http://base4nfdi.de/ts4nfdi/schema/source_name",
-    "versionIRI": "http://base4nfdi.de/ts4nfdi/schema/versionIRI",
+    "versionIRI": "http://www.w3.org/2002/07/owl#versionIRI",
     "coverage": "http://base4nfdi.de/ts4nfdi/schema/coverage",
     "iri": "http://base4nfdi.de/ts4nfdi/schema/iri",
     "identifier": "http://base4nfdi.de/ts4nfdi/schema/identifier",
@@ -75,6 +75,7 @@
     "accrualPeriodicity": "http://base4nfdi.de/ts4nfdi/schema/accrualPeriodicity",
     "accessRights": "http://base4nfdi.de/ts4nfdi/schema/accessRights",
     "bibliographicCitation": "http://base4nfdi.de/ts4nfdi/schema/bibliographicCitation",
+    "statistics": "http://base4nfdi.de/ts4nfdi/schema/statistics",
     "status": "https://w3id.org/mod#status"
   },
   "license": null,
@@ -84,5 +85,6 @@
   "accrualPeriodicity": null,
   "accessRights": null,
   "bibliographicCitation": null,
+  "statistics": [],
   "status": null
 }
