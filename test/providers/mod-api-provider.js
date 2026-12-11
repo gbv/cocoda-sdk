@@ -8,7 +8,7 @@ const provider = new ModApiProvider({
   cleancontext: true,
 })
 
-const missing = mockRequests(provider.axios, {
+const missing = mockRequests(provider, {
   dir: "test/providers/mocks/mod-api-provider/",
   // debug: true,
   downloadMissing: true,

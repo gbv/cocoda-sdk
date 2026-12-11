@@ -1,9 +1,10 @@
 import assert from "assert"
 import { cdk, CocodaSDK, BaseProvider, errors } from "../src/index.js"
 
-// axios mock
-import MockAdapter from "axios-mock-adapter"
-const mock = new MockAdapter(cdk.axios)
+// HTTP client mock
+import MockHTTPClient from "./mock-http-client.js"
+const mock = new MockHTTPClient()
+cdk.client = mock
 
 describe("index", () => {
 

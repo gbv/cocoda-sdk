@@ -10,7 +10,7 @@ const provider = new SkosmosApiProvider({
   uriTemplate: "http://bartoc.org/en/node/{vocid}/",
 })
 
-const missing = mockRequests(provider.axios, {
+const missing = mockRequests(provider, {
   dir: "test/providers/skosmos-provider/",
   // debug: true,
   downloadMissing: true,

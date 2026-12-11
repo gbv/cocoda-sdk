@@ -1,6 +1,6 @@
 import MappingsApiProvider from "../../src/providers/mappings-api-provider.js"
 import assert from "assert"
-import MockAdapter from "axios-mock-adapter"
+import MockHTTPClient from "../mock-http-client.js"
 import * as errors from "../../src/errors/index.js"
 
 const api = {
@@ -13,7 +13,7 @@ const api = {
 const registry = new MappingsApiProvider({
   status: api.status,
 })
-const mock = new MockAdapter(registry.axios)
+const mock = new MockHTTPClient(registry)
 
 describe("MappingsApiProvider", () => {
 
@@ -174,7 +174,7 @@ describe("MappingsApiProvider", () => {
   /***
    * TODO: Implement more test.
    *
-   * These tests should assert whether the axios request is performed as expected.
+   * These tests should assert whether the HTTP request is performed as expected.
    * See also existing tests.
    */
 

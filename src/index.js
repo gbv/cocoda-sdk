@@ -3,6 +3,7 @@
  */
 
 import CocodaSDK from "./lib/CocodaSDK.js"
+import HTTPClient from "./lib/HTTPClient.js"
 import * as errors from "./errors/index.js"
 export * from "./providers/index.js"
 
@@ -14,6 +15,7 @@ const cdk = new CocodaSDK()
 export {
   cdk,          // Default CocodaSDK instance
   CocodaSDK,    // CocodaSDK class (to create new instances or checks with `instanceof`)
+  HTTPClient,
   errors,
   providers,
 }

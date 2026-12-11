@@ -135,7 +135,7 @@ export default class MyCoReProvider extends BaseProvider {
    * Loads the data from the API. Only called from getSchemes and only called once.
    */
   async _loadSchemeData(config) {
-    const schemeInfo = await this.axios({
+    const schemeInfo = await this.client.request({
       ...config,
       method: "get",
       url: this._api.api,

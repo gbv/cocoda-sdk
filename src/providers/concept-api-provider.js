@@ -171,7 +171,7 @@ export default class ConceptApiProvider extends BaseProvider {
       }
       throw new errors.MissingApiUrlError()
     }
-    const registries = await this.axios({
+    const registries = await this.client.request({
       ...config,
       method: "get",
       url: this._api.registries,
@@ -199,7 +199,7 @@ export default class ConceptApiProvider extends BaseProvider {
       }
       throw new errors.MissingApiUrlError()
     }
-    const schemes = await this.axios({
+    const schemes = await this.client.request({
       ...config,
       method: "get",
       url: this._api.schemes,
@@ -239,7 +239,7 @@ export default class ConceptApiProvider extends BaseProvider {
     if (Array.isArray(this._api.top)) {
       return this._api.top
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "get",
       url: this._api.top,
@@ -269,7 +269,7 @@ export default class ConceptApiProvider extends BaseProvider {
       concepts = concepts ? [concepts] : []
     }
     const uris = concepts.map(concept => concept.uri).filter(uri => uri != null)
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "get",
       url,
@@ -295,7 +295,7 @@ export default class ConceptApiProvider extends BaseProvider {
       throw new errors.InvalidOrMissingParameterError({ parameter: "concept" })
     }
     if (this._api.narrower) {
-      return this.axios({
+      return this.client.request({
         ...config,
         method: "get",
         url: this._api.narrower,
@@ -328,7 +328,7 @@ export default class ConceptApiProvider extends BaseProvider {
       throw new errors.InvalidOrMissingParameterError({ parameter: "concept" })
     }
     if (this._api.ancestors) {
-      return this.axios({
+      return this.client.request({
         ...config,
         method: "get",
         url: this._api.ancestors,
@@ -449,7 +449,7 @@ export default class ConceptApiProvider extends BaseProvider {
     const voc = scheme && await this._getSchemeUri(scheme)
     // Some registries use URL templates with {searchTerms}
     url = url.replace("{searchTerms}", search)
-    return this.axios({
+    return this.client.request({
       ...config,
       params: {
         ...this._defaultParams,
@@ -485,7 +485,7 @@ export default class ConceptApiProvider extends BaseProvider {
       config.params ||= {}
       config.params.uri = schemeUri
     }
-    let types = await this.axios({
+    let types = await this.client.request({
       ...config,
       method: "get",
       url: this._api.types,

@@ -1,7 +1,6 @@
 import BaseProvider from "./base-provider.js"
 import * as errors from "../errors/index.js"
 import jskos from "jskos-tools"
-import axios from "axios"
 
 const locUriPrefix = "http://id.loc.gov/authorities/"
 const supportedSchemes = [
@@ -154,17 +153,15 @@ export default class LocApiProvider extends BaseProvider {
     const schemes = []
 
     for (let scheme of await Promise.all(
-      supportedSchemes.filter(s => !this.schemes || !this.schemes.length || this.schemes.find(s2 => jskos.compare(s, s2))).map(s => axios({
+      supportedSchemes.filter(s => !this.schemes || !this.schemes.length || this.schemes.find(s2 => jskos.compare(s, s2))).map(s => this.client.request({
         method: "get",
         url: `${s.uri.replace("http:", "https:")}.json`,
-      }).then(({ status, data }) => {
-        if (status === 200) {
-          let scheme = data.find(d => s.uri === d["@id"])
-          if (scheme) {
-            scheme = jskos.merge(madsToJskosScheme(scheme), s)
-            scheme.topConcepts = (scheme.topConcepts || []).filter(c => c)
-            return scheme
-          }
+      }).then(data => {
+        let scheme = data.find(d => s.uri === d["@id"])
+        if (scheme) {
+          scheme = jskos.merge(madsToJskosScheme(scheme), s)
+          scheme.topConcepts = (scheme.topConcepts || []).filter(c => c)
+          return scheme
         }
         return null
       })))) {
@@ -207,18 +204,15 @@ export default class LocApiProvider extends BaseProvider {
 
     const resultConcepts = []
 
-    for (let concept of await Promise.all(concepts.map(c => axios({
+    for (let concept of await Promise.all(concepts.map(c => this.client.request({
       method: "get",
       url: `${c.uri.replace("http:", "https:")}.json`,
-    }).then(({ status, data }) => {
-      if (status === 200) {
-        let concept = data.find(d => c.uri === d["@id"])
-        if (concept) {
-          return madsToJskosConcept(concept, { scheme: c.inScheme && c.inScheme[0] })
-        }
-        return null
+    }).then(data => {
+      let concept = data.find(d => c.uri === d["@id"])
+      if (concept) {
+        return madsToJskosConcept(concept, { scheme: c.inScheme && c.inScheme[0] })
       }
-
+      return null
     })))) {
       if (concept) {
         resultConcepts.push(concept)
@@ -270,7 +264,7 @@ export default class LocApiProvider extends BaseProvider {
     }
     limit = limit || this._jskos.suggestResultLimit || 100
     offset = offset || 0
-    const { data } = await axios({
+    const data = await this.client.request({
       method: "get",
       url: `${schemeUri}/suggest2`.replace("http:", "https:"),
       params: {

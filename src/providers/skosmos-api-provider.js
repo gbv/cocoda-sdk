@@ -75,7 +75,7 @@ export default class SkosmosApiProvider extends BaseProvider {
 
   async _getSkosSchemes(...config) {
     const url = `${this._api.api}vocabularies`
-    const data = await this.axios({
+    const data = await this.client.request({
       ...config,
       method: "get",
       url,
@@ -143,7 +143,7 @@ export default class SkosmosApiProvider extends BaseProvider {
     }
     // Otherwise load scheme data and save in approved/rejected schemes
     const url = this._getApiUrl(scheme, "/")
-    const data = await this.axios({
+    const data = await this.client.request({
       method: "get",
       url,
     })
@@ -302,7 +302,7 @@ export default class SkosmosApiProvider extends BaseProvider {
     let schemes = []
     for (let scheme of await this._getSkosSchemes()) {
       const url = this._getApiUrl(scheme, "/")
-      const data = await this.axios({
+      const data = await this.client.request({
         ...config,
         method: "get",
         url,
@@ -364,7 +364,7 @@ export default class SkosmosApiProvider extends BaseProvider {
     }
     config.params ||= {}
     config.params.scheme = schemeUri
-    const response = await this.axios({
+    const response = await this.client.request({
       ...config,
       method: "get",
       url,
@@ -403,7 +403,7 @@ export default class SkosmosApiProvider extends BaseProvider {
       if (!url) {
         continue
       }
-      const result = await this.axios({
+      const result = await this.client.request({
         ...config,
         method: "get",
         url,
@@ -452,7 +452,7 @@ export default class SkosmosApiProvider extends BaseProvider {
     const url = this._getApiUrl(scheme, "/children")
     config.params ||= {}
     config.params.uri = concept.uri
-    const response = await this.axios({
+    const response = await this.client.request({
       ...config,
       method: "get",
       url,
@@ -476,7 +476,7 @@ export default class SkosmosApiProvider extends BaseProvider {
     const url = this._getApiUrl(scheme, "/broaderTransitive")
     config.params ||= {}
     config.params.uri = concept.uri
-    const response = await this.axios({
+    const response = await this.client.request({
       ...config,
       method: "get",
       url,
@@ -511,7 +511,7 @@ export default class SkosmosApiProvider extends BaseProvider {
     config.params.unique = 1
     config.params.maxhits  =limit || 100
     config.params.type = types.join(" ")
-    const response = await this.axios({
+    const response = await this.client.request({
       ...config,
       method: "get",
       url,
@@ -530,7 +530,7 @@ export default class SkosmosApiProvider extends BaseProvider {
   async getTypes({ scheme, ...config }) {
     const url = this._getApiUrl(scheme, "/types")
     const types = []
-    const response = await this.axios({
+    const response = await this.client.request({
       ...config,
       method: "get",
       url,

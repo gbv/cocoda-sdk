@@ -171,7 +171,7 @@ export default class OlsApiProvider extends BaseProvider {
     if (url) {
       url = new URL(url)
       const given = Object.fromEntries(url.searchParams.entries())
-      return this.axios({
+      return this.client.request({
         method: "get",
         url: url.origin + url.pathname,
         params: {

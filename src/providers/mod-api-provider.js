@@ -37,7 +37,7 @@ export default class ModApiProvider extends BaseProvider {
 
   async _request(url) {
     if (url) {
-      const result = await this.axios({
+      const result = await this.client.request({
         method: "get",
         url,
         headers: {

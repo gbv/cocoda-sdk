@@ -163,7 +163,7 @@ export default class ReconciliationApiProvider extends BaseProvider {
    *
    * @private
    *
-   * @param {Object} config passthrough of config object for axios request
+   * @param {Object} config passthrough of config object for HTTP request
    * @param {string[]} labels list of labels to get results for
    * @param {string} language language of labels
    */
@@ -192,7 +192,7 @@ export default class ReconciliationApiProvider extends BaseProvider {
     // Set appropriate header
     config.headers ||= {}
     config.headers["Content-Type"] = "application/x-www-form-urlencoded"
-    let data = await this.axios({
+    let data = await this.client.request({
       ...config,
       method: "post",
       url,

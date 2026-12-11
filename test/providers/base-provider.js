@@ -1,13 +1,16 @@
 import BaseProvider from "../../src/providers/base-provider.js"
 import assert from "assert"
-import MockAdapter from "axios-mock-adapter"
+import MockHTTPClient from "../mock-http-client.js"
 import { requestMethods } from "../../src/providers/base-provider.js"
+import HTTPClient from "../../src/lib/HTTPClient.js"
 
 describe("BaseProvider", () => {
   let provider, registry = {}, mock
   const getProvider = (...args) => {
-    const provider = new BaseProvider(...args)
-    mock = new MockAdapter(provider.axios)
+    mock = new MockHTTPClient()
+    const [registry = {}] = args
+    const provider = new BaseProvider(registry, mock)
+    mock.provider = provider
     return provider
   }
 
@@ -26,7 +29,15 @@ describe("BaseProvider", () => {
     assert.equal(provider._jskos, registry, "registry property does not refer to registry object")
     assert.deepEqual(provider.languages, [], "languages property is not an empty array")
     assert.deepEqual(provider._auth, { key: null, bearerToken: null })
-    assert.notEqual(provider.axios && provider.axios.request, undefined)
+    assert.notEqual(provider.client && provider.client.request, undefined)
+  })
+
+  it("should attach an injected HTTPClient to the provider", () => {
+    const client = new HTTPClient()
+    const provider = new BaseProvider({}, client)
+
+    assert.equal(provider.client, client)
+    assert.equal(client.provider, provider)
   })
 
   it("should have all request methods", async () => {
@@ -39,7 +50,7 @@ describe("BaseProvider", () => {
     }
   })
 
-  it("should set certain parameters and headers on axios request", async () => {
+  it("should set certain parameters and headers on HTTP request", async () => {
     mock.onGet("test").reply(config => {
       const languages = (config.params.language || "").split(",")
       assert.equal(languages[0], "def")
@@ -51,7 +62,7 @@ describe("BaseProvider", () => {
     provider.languages = ["abc"]
     provider.setAuth({ key: "blubb", bearerToken: "abcdef" })
     provider.has.auth = true
-    await provider.axios({
+    await provider.client.request({
       method: "get",
       url: "test",
       params: {
@@ -64,7 +75,7 @@ describe("BaseProvider", () => {
     let result
 
     mock.onGet("test").reply(200, {})
-    result = await provider.axios({
+    result = await provider.client.request({
       method: "get",
       url: "test",
     })
@@ -72,7 +83,7 @@ describe("BaseProvider", () => {
     assert.deepEqual(result, {})
 
     mock.onGet("test").reply(200, [], { "x-total-count": 5 })
-    result = await provider.axios({
+    result = await provider.client.request({
       method: "get",
       url: "test",
     })
@@ -157,7 +168,7 @@ describe("BaseProvider", () => {
 
   // })
 
-  it("should retry axios requests", async () => {
+  it("should retry HTTP requests", async () => {
     provider.setRetryConfig({
       delay: 5,
     })
@@ -167,7 +178,7 @@ describe("BaseProvider", () => {
       return [requestCount == 1 ? 403 : 200]
     })
     await assert.doesNotReject(async () => {
-      await provider.axios({
+      await provider.client.request({
         method: "get",
         url: "test",
       })
@@ -175,7 +186,7 @@ describe("BaseProvider", () => {
     assert(requestCount, 2)
   })
 
-  it("should not retry axios requests indefinitely", async () => {
+  it("should not retry HTTP requests indefinitely", async () => {
     provider.setRetryConfig({
       delay: 5,
     })
@@ -185,7 +196,7 @@ describe("BaseProvider", () => {
       return [401]
     })
     await assert.rejects(async () => {
-      await provider.axios({
+      await provider.client.request({
         method: "get",
         url: "test",
       })
@@ -193,7 +204,7 @@ describe("BaseProvider", () => {
     assert(requestCount, 3)
   })
 
-  it("should not retry axios requests at all if count is set to 0", async () => {
+  it("should not retry HTTP requests at all if count is set to 0", async () => {
     provider.setRetryConfig({
       count: 0,
     })
@@ -203,7 +214,7 @@ describe("BaseProvider", () => {
       return [401]
     })
     await assert.rejects(async () => {
-      await provider.axios({
+      await provider.client.request({
         method: "get",
         url: "test",
       })
@@ -211,7 +222,7 @@ describe("BaseProvider", () => {
     assert(requestCount, 1)
   })
 
-  it("should not retry axios requests for POST requests", async () => {
+  it("should not retry HTTP requests for POST requests", async () => {
     provider.setRetryConfig({
       count: 3,
     })
@@ -221,7 +232,7 @@ describe("BaseProvider", () => {
       return [401]
     })
     await assert.rejects(async () => {
-      await provider.axios({
+      await provider.client.request({
         method: "post",
         url: "test",
       })
@@ -229,17 +240,17 @@ describe("BaseProvider", () => {
     assert(requestCount, 1)
   })
 
-  it("should not repeat the same axios request is one is already there", async () => {
+  it("should not repeat the same HTTP request is one is already there", async () => {
     class CustomProvider extends BaseProvider {
       async getMappings() {
-        return this.axios({
+        return this.client.request({
           method: "get",
           url: "mappings",
         })
       }
     }
     const provider = new CustomProvider({})
-    const mock = new MockAdapter(provider.axios)
+    const mock = new MockHTTPClient(provider)
     let mockCalled = 0
     mock.onGet("mappings").reply(() => {
       mockCalled += 1
@@ -250,10 +261,10 @@ describe("BaseProvider", () => {
     assert.equal(promise1, promise2)
     await promise1
     await promise2
-    assert.equal(mockCalled, 1, "axios request was performed twice even though it shouldn't")
-    // Now that the request is finished, do it again to make sure it made a new axios request
+    assert.equal(mockCalled, 1, "HTTP request was performed twice even though it shouldn't")
+    // Now that the request is finished, do it again to make sure it made a new HTTP request
     await provider.getMappings()
-    assert.equal(mockCalled, 2, "expected axios to perform a new request after other requests are finished")
+    assert.equal(mockCalled, 2, "expected HTTP client to perform a new request after other requests are finished")
   })
 
   it("should properly handle `stored` property", () => {

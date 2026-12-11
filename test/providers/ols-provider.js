@@ -8,7 +8,7 @@ const provider = new OlsApiProvider({
   language: "en",
 })
 
-const missing = mockRequests(provider.axios, {
+const missing = mockRequests(provider, {
   dir: "test/providers/ols-provider/",
   // debug: true,
   downloadMissing: true,
