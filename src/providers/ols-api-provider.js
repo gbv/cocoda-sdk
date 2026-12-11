@@ -409,8 +409,10 @@ export default class OlsApiProvider extends BaseProvider {
     }
     let items = []
     for (const type of this._entityTypesFor(types).map(t => t._api)) {
-      const narrower = await this._paginate(["ontologies", VOCID, type, uri, "children"], {}, 0)
-      Promise.all(narrower.map(item => items.push(this._termToJSKOS({ ...item, _api: type }))))
+      if (type !== "individuals") {
+        const narrower = await this._paginate(["ontologies", VOCID, type, uri, "children"], {}, 0)
+        Promise.all(narrower.map(item => items.push(this._termToJSKOS({ ...item, _api: type }))))
+      }
     }
     return items
   }
