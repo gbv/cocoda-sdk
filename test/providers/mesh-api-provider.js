@@ -8,7 +8,7 @@ const provider = new MeshApiProvider({
 })
 
 
-const missing = mockRequests(provider.axios, {
+const missing = mockRequests(provider, {
   dir: "test/providers/mesh-provider/",
   // debug: true,
   downloadMissing: true,

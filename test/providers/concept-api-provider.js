@@ -1,6 +1,6 @@
 import ConceptApiProvider from "../../src/providers/concept-api-provider.js"
 import assert from "assert"
-import MockAdapter from "axios-mock-adapter"
+import MockHTTPClient from "../mock-http-client.js"
 import { cleanJSKOS } from "jskos-tools"
 
 const cleanArray = r => [...r.map(cleanJSKOS)]
@@ -14,7 +14,7 @@ describe("ConceptApiProvider", () => {
   }
 
   const registry = new ConceptApiProvider(api)
-  const mock = new MockAdapter(registry.axios)
+  const mock = new MockHTTPClient(registry)
 
   const narrower = {
     uri: "test:narrower",

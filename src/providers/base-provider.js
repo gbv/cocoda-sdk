@@ -1,6 +1,6 @@
 import jskos from "jskos-tools"
-import axios from "axios"
 import * as errors from "../errors/index.js"
+import HTTPClient from "../lib/HTTPClient.js"
 
 const intersection = (a1, a2) => a1.filter(x => a2.includes(x))
 
@@ -185,14 +185,6 @@ export const deepEqual = (a,b) => {
   }
 }
 
-function buildURL(base, query) {
-  query = new URLSearchParams(query || {})
-  return query.size
-    ? (base.endsWith("?") ? base : base + "?") + query.toString()
-    : base
-}
-
-
 // TODO: Decide on default timeout value
 const timeout_default = 200000
 
@@ -248,11 +240,11 @@ const timeout_default = 200000
  * - `this._api`: object of API endpoints for the registry
  * - `this._config`: configuration of the registry as provided by the `/status` endpoint if available
  *
- * All of the request methods take ONE parameter which is a config object. Actual parameters should be properties on this object. The config object should be destructured to remove the properties your method needs, and the remaining config object should be given to the axios request.
+ * All of the request methods take ONE parameter which is a config object. Actual parameters should be properties on this object. The config object should be destructured to remove the properties your method needs, and the remaining config object should be given to the HTTP client request.
  * Example:
  * ```js
  *  getConcept({ concept, ...config }) {
- *    return this.axios({
+ *    return this.client.request({
  *      ...config,
  *      method: "get",
  *      params: {
@@ -262,7 +254,7 @@ const timeout_default = 200000
  *  }
  * ```
  *
- * Always use `this.axios` like in the example for http requests!
+ * Always use `this.client.request` like in the example for http requests!
  *
  * @category Providers
  */
@@ -273,8 +265,9 @@ export class BaseProvider {
    * Provider constructor.
    *
    * @param {Object} registry the registry for this provider
+   * @param {HTTPClient} [client] HTTP client instance
    */
-  constructor(registry = {}) {
+  constructor(registry = {}, client) {
     this._jskos = registry
     if (this._jskos && this._jskos.timeout && this._jskos.backendTimeout) {
       this._jskos.timeout = Math.max(this._jskos.timeout, this._jskos.backendTimeout)
@@ -340,82 +333,11 @@ export class BaseProvider {
     // Set default retry config
     this.setRetryConfig()
 
-    // Initialize axios HTTP client
-    this.axios = axios.create({
+    this.client = client || new HTTPClient({
       timeout: this._jskos && this._jskos.timeout ? this._jskos.timeout : timeout_default,
+      logRequest: registry.logRequest,
     })
-
-    this.axios.interceptors.request.use((config = {}) => {
-      if (!config._skipAdditionalParameters) {
-        config.params ||= {}
-        // Add language parameter to request
-        config.params.language = [...new Set(
-          [].concat((config.params.language ?? "").split(","), this.languages, this._defaultLanguages).filter(Boolean)),
-        ].join(",")
-        // Set auth
-        if (this.has.auth && this._auth.bearerToken && !config?.headers?.Authorization) {
-          config.headers ||= {}
-          config.headers.Authorization = `Bearer ${this._auth.bearerToken}`
-        }
-      }
-
-      // Don't perform http requests if site is used via https
-      if (config.url?.startsWith("http:") && typeof window !== "undefined" && window.location.protocol == "https:") {
-        // TODO: Return proper error object.
-        throw new axios.Cancel("Can't call http API from https.")
-      }
-
-      if (this.logRequest) {
-        this.logRequest(buildURL(config.url, config.params))
-      }
-
-      return config
-    })
-
-    // Add a response interceptor
-    this.axios.interceptors.response.use(({ data, headers = {}, config = {} }) => {
-      // Apply unicode normalization
-      data = jskos.normalize(data)
-
-      if (typeof data === "object") { // Array or Object
-        // Add total count to array as prop
-        let totalCount = parseInt(headers["x-total-count"])
-        if (!isNaN(totalCount)) {
-          data._totalCount = totalCount
-        }
-        data._url = buildURL(config.url, config.params)
-      }
-
-      // TODO: Return data or whole response here?
-      return data
-    }, error => {
-      const count = error.config?._retryCount ?? 0
-      const statusCode = error.response?.status
-      if (
-        this._retryConfig.methods.includes(error.config?.method)
-        && this._retryConfig.statusCodes.includes(statusCode)
-        && count < this._retryConfig.count
-      ) {
-        error.config._retryCount = count + 1
-        // from: https://github.com/axios/axios/issues/934#issuecomment-531463172
-        if (error.config.data) {
-          error.config.data = JSON.parse(error.config.data)
-        }
-        return new Promise((resolve, reject) => {
-          setTimeout(() => {
-            this.axios(error.config).then(resolve).catch(reject)
-          }, (() => {
-            const delay = this._retryConfig.delay
-            if (typeof delay === "function") {
-              return delay(count)
-            }
-            return delay
-          })())
-        })
-      } else {
-        return Promise.reject(error)
-      }
-    })
+    this.client.enableInterceptors(this)
 
     const currentRequests = []
     for (let { method, type } of requestMethods) {
@@ -438,7 +360,7 @@ export class BaseProvider {
         if (existingRequest) {
           return existingRequest.promise
         }
-        // Add an axios cancel token to each request
+        // Add a cancel token to each request
         let source
         if (!options.cancelToken) {
           source = this.getCancelTokenSource()
@@ -552,7 +474,7 @@ export class BaseProvider {
       if (typeof this._api.status === "string") {
         // Request status endpoint
         try {
-          status = await this.axios({
+          status = await this.client.request({
             method: "get",
             url: this._api.status,
           })
@@ -592,7 +514,7 @@ export class BaseProvider {
    */
   async checkAuth(params={}) {      
     return this._api.checkAuth
-      ? this.axios({ url: this._api.checkAuth, ...params })
+      ? this.client.request({ url: this._api.checkAuth, ...params })
       : Promise.reject(new Error("/checkAuth endpoint not available"))
   }
 
@@ -611,12 +533,12 @@ export class BaseProvider {
   _setup() { }
 
   /**
-   * Returns a source for a axios cancel token.
+   * Returns a source for an HTTP request cancel token.
    *
-   * @returns {Object} axios cancel token source
+   * @returns {Object} cancel token source
    */
   getCancelTokenSource() {
-    return axios.CancelToken.source()
+    return this.client.getCancelTokenSource()
   }
 
   /**

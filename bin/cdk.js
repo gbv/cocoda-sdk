@@ -100,8 +100,7 @@ api ||= config.api
 endpoint ||= config.endpoint
 
 addAllProviders()
-const service = cdk.initializeRegistry({ api, endpoint })
-service.logRequest = url => console.error(url)
+const service = cdk.initializeRegistry({ api, endpoint, logRequest: url => console.error(url) })
 
 if (!method) {
   const methods = requestMethods.map(m => m.method)

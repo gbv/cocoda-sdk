@@ -105,7 +105,7 @@ export default class MappingsApiProvider extends BaseProvider {
       throw new errors.InvalidOrMissingParameterError({ parameter: "mapping", message: "URI doesn't seem to be part of this registry." })
     }
     try {
-      return await this.axios({
+      return await this.client.request({
         ...config,
         url: mapping.uri,
         params: {
@@ -183,7 +183,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (order) {
       params.order = order
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "get",
       url,
@@ -207,7 +207,7 @@ export default class MappingsApiProvider extends BaseProvider {
       throw new errors.InvalidOrMissingParameterError({ parameter: "mapping" })
     }
     mapping = jskos.minifyMapping(mapping)
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "post",
       url: this._api.mappings,
@@ -235,7 +235,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.mappings)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "mapping", message: "URI doesn't seem to be part of this registry." })
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "put",
       url: uri,
@@ -262,7 +262,7 @@ export default class MappingsApiProvider extends BaseProvider {
       throw new errors.InvalidOrMissingParameterError({ parameter: "mapping", message: "URI doesn't seem to be part of this registry." })
     }
     const { uri, ...data } = mapping
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "patch",
       url: uri,
@@ -289,7 +289,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.mappings)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "mapping", message: "URI doesn't seem to be part of this registry." })
     }
-    await this.axios({
+    await this.client.request({
       ...config,
       method: "delete",
       url: uri,
@@ -309,7 +309,7 @@ export default class MappingsApiProvider extends BaseProvider {
       config.params ||= {}
       config.params.target = target
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "get",
       url: this._api.annotations,
@@ -324,7 +324,7 @@ export default class MappingsApiProvider extends BaseProvider {
    * @returns {Object} JSKOS annotation object
    */
   async postAnnotation({ annotation, ...config }) {
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "post",
       url: this._api.annotations,
@@ -344,7 +344,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.annotations)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "annotation", message: "URI doesn't seem to be part of this registry." })
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "put",
       url: uri,
@@ -364,7 +364,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.annotations)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "annotation", message: "URI doesn't seem to be part of this registry." })
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "patch",
       url: uri,
@@ -384,7 +384,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.annotations)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "annotation", message: "URI doesn't seem to be part of this registry." })
     }
-    await this.axios({
+    await this.client.request({
       ...config,
       method: "delete",
       url: uri,
@@ -399,7 +399,7 @@ export default class MappingsApiProvider extends BaseProvider {
    * @returns {Object[]} array of JSKOS concordance objects
    */
   async getConcordances(config) {
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "get",
       url: this._api.concordances,
@@ -417,7 +417,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!concordance) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "concordance" })
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "post",
       url: this._api.concordances,
@@ -444,7 +444,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.concordances)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "concordance", message: "URI doesn't seem to be part of this registry." })
     }
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "put",
       url: uri,
@@ -471,7 +471,7 @@ export default class MappingsApiProvider extends BaseProvider {
       throw new errors.InvalidOrMissingParameterError({ parameter: "concordance", message: "URI doesn't seem to be part of this registry." })
     }
     const { uri, ...data } = concordance
-    return this.axios({
+    return this.client.request({
       ...config,
       method: "patch",
       url: uri,
@@ -498,7 +498,7 @@ export default class MappingsApiProvider extends BaseProvider {
     if (!uri || !uri.startsWith(this._api.concordances)) {
       throw new errors.InvalidOrMissingParameterError({ parameter: "concordance", message: "URI doesn't seem to be part of this registry." })
     }
-    await this.axios({
+    await this.client.request({
       ...config,
       method: "delete",
       url: uri,

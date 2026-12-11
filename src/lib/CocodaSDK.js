@@ -1,7 +1,7 @@
 import * as errors from "../errors/index.js"
-import axios from "axios"
 import jskos from "jskos-tools"
 import { deepEqual } from "../providers/base-provider.js"
+import HTTPClient from "./HTTPClient.js"
 
 import { BaseProvider, ConceptApiProvider, MappingsApiProvider } from "../providers/index.js"
 
@@ -63,7 +63,7 @@ export default class CocodaSDK {
    */
   constructor(config) {
     this.config = config
-    this.axios = axios.create()
+    this.client = new HTTPClient()
   }
 
   /**
@@ -129,8 +129,7 @@ export default class CocodaSDK {
    * @param {string} url URL of config as JSON
    */
   async loadConfig(url) {
-    const response = await this.axios.get(url)
-    this.config = response.data
+    this.config = await this.client.request({ method: "get", url })
   }
 
   /**
@@ -155,11 +154,13 @@ export default class CocodaSDK {
     return this.repeat({
       ...config,
       function: async () => {
-        return (await this.axios.get(url, {
+        return this.client.request({
+          method: "get",
+          url,
           headers: {
             "Cache-Control": "no-cache",
           },
-        })).data
+        })
       },
       interval,
       callback: (error, result, previousResult) => {

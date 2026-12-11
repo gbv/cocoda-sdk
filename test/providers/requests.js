@@ -1,12 +1,12 @@
 import path from "path"
 import fs from "fs"
-import MockAdapter from "axios-mock-adapter"
+import MockHTTPClient from "../mock-http-client.js"
 
 /**
  * Mock simple HTTP responses with status 200 and JSON content.
  */
-export function mockRequests(axios, config, requests) {
-  const mock = new MockAdapter(axios)
+export function mockRequests(provider, config, requests) {
+  const mock = new MockHTTPClient(provider)
   const missing = new Set()
   const dir = config.dir || "./"
 

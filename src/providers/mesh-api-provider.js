@@ -144,7 +144,7 @@ export default class MeshApiProvider extends BaseProvider {
     offset = offset || this._defaultParams.offset
     let url = this._api.api || this.uri || this._jskos.uri || this._jskos.url || this._jskos.api || this._defaultParams.uri
 
-    let result = await this.axios({
+    let result = await this.client.request({
       method: "get",
       url: url,
       params: {

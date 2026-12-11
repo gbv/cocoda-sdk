@@ -58,7 +58,7 @@ export default class OccurrencesApiProvider extends BaseProvider {
     } else {
       // Load supported schemes from API
       try {
-        const data = await this.axios({
+        const data = await this.client.request({
           method: "get",
           url: this._api.api + "/voc",
         })
@@ -213,7 +213,7 @@ export default class OccurrencesApiProvider extends BaseProvider {
    *
    * @private
    *
-   * @param {Object} config passthrough of config parameter for axios request
+   * @param {Object} config passthrough of config parameter for HTTP request
    */
   async _getOccurrences(config) {
     // Use local cache.
@@ -221,7 +221,7 @@ export default class OccurrencesApiProvider extends BaseProvider {
     if (resultsFromCache) {
       return resultsFromCache.data
     }
-    const data = await this.axios({
+    const data = await this.client.request({
       ...config,
       method: "get",
       url: this._api.api,
