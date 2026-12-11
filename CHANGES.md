@@ -1,3 +1,7 @@
+# 3.9.2
+
+- Extend MOD API to get collections and top concepts
+
 # 3.9.1
 
 - Extend command line client

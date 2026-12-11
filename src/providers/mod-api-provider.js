@@ -35,22 +35,20 @@ export default class ModApiProvider extends BaseProvider {
 
   // #### API REQUESTS ####
 
-  async _request(url, ..._config) {
-    if (!url) {
-      return
-    }
-    const result = await this.axios({
-      method: "get",
-      url,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, application/ld+json",
-      },
-      _skipAdditionalParameters: true,
-      ..._config,
-    })
-    if (!result?._url || Object.keys(result).length != 1){
-      return result
+  async _request(url) {
+    if (url) {
+      const result = await this.axios({
+        method: "get",
+        url,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, application/ld+json",
+        },
+        _skipAdditionalParameters: true, // don't add default language and auth
+      })
+      if (!result?._url || Object.keys(result).length != 1){
+        return result
+      }
     }
   }
 
