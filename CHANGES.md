@@ -1,3 +1,7 @@
+# 3.10.0
+
+- Refactor HTTP requests with axios (#119)
+
 # 3.9.2
 
 - Extend MOD API to get collections and top concepts

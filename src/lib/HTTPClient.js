@@ -31,15 +31,22 @@ export default class HTTPClient {
   }
 
   enableInterceptors(options) {
+    this.options = options
+
     this._axios.interceptors.request.use((config = {}) => {
       if (!config._skipAdditionalParameters) {
-        config.params ||= {}
+        
+        // get from options during request, as it may change during runtime
+        const { has, _auth, languages, _defaultLanguages } = this.options
+
+        config.params ||= {}          
         config.params.language = [...new Set(
-          [].concat((config.params.language ?? "").split(","), options.languages, options._defaultLanguages).filter(Boolean)),
+          [].concat((config.params.language ?? "").split(","), languages, _defaultLanguages).filter(Boolean)),
         ].join(",")
-        if (options.has.auth && options._auth.bearerToken && !config?.headers?.Authorization) {
+        
+        if (has.auth && _auth.bearerToken && !config?.headers?.Authorization) {
           config.headers ||= {}
-          config.headers.Authorization = `Bearer ${options._auth.bearerToken}`
+          config.headers.Authorization = `Bearer ${_auth.bearerToken}`
         }
       }
       return config
@@ -56,12 +63,14 @@ export default class HTTPClient {
       }
       return data
     }, error => {
+      const { _retryConfig } = options
+
       const count = error.config?._retryCount ?? 0
       const statusCode = error.response?.status
       if (
-        options._retryConfig.methods.includes(error.config?.method)
-        && options._retryConfig.statusCodes.includes(statusCode)
-        && count < options._retryConfig.count
+        _retryConfig.methods.includes(error.config?.method)
+        && _retryConfig.statusCodes.includes(statusCode)
+        && count < _retryConfig.count
       ) {
         error.config._retryCount = count + 1
         if (error.config.data) {
@@ -71,7 +80,7 @@ export default class HTTPClient {
           setTimeout(() => {
             this.request(error.config).then(resolve).catch(reject)
           }, (() => {
-            const delay = options._retryConfig.delay
+            const delay = _retryConfig.delay
             return typeof delay === "function" ? delay(count) : delay
           })())
         })
