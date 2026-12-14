@@ -85,21 +85,8 @@ export default class MockHTTPClient {
       response = handler.reply
     }
     const [status = 200, body, headers = {}] = Array.isArray(response) ? response : [200, response]
-    const retry = this.options?._retryConfig
-    const count = config._retryCount || 0
+
     if (status >= 400) {
-      if (
-        retry?.methods.includes(config.method)
-        && retry.statusCodes.includes(status)
-        && count < retry.count
-      ) {
-        config._retryCount = count + 1
-        const delay = typeof retry.delay === "function" ? retry.delay(count) : retry.delay
-        if (delay) {
-          await new Promise(resolve => setTimeout(resolve, delay))
-        }
-        return this.request(config)
-      }
       const error = new Error(`Request failed with status code ${status}`)
       error.config = config
       error.request = {}

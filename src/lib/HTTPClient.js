@@ -10,7 +10,7 @@ function buildURL(base, query) {
 
 export default class HTTPClient {
 
-  constructor({ timeout = 0, logRequest } = {}) {
+  constructor({ timeout = 0, logRequest, retry } = {}) {
     this._axios = axios.create({ timeout })
 
     if (logRequest) {
@@ -28,6 +28,8 @@ export default class HTTPClient {
         return config
       })
     }
+
+    this.setRetry(retry || {})
   }
 
   enableInterceptors(options) {
@@ -62,31 +64,46 @@ export default class HTTPClient {
         data._url = buildURL(config.url, config.params)
       }
       return data
-    }, error => {
-      const { _retryConfig } = options
-
-      const count = error.config?._retryCount ?? 0
-      const statusCode = error.response?.status
-      if (
-        _retryConfig.methods.includes(error.config?.method)
-        && _retryConfig.statusCodes.includes(statusCode)
-        && count < _retryConfig.count
-      ) {
-        error.config._retryCount = count + 1
-        if (error.config.data) {
-          error.config.data = JSON.parse(error.config.data)
-        }
-        return new Promise((resolve, reject) => {
-          setTimeout(() => {
-            this.request(error.config).then(resolve).catch(reject)
-          }, (() => {
-            const delay = _retryConfig.delay
-            return typeof delay === "function" ? delay(count) : delay
-          })())
-        })
-      }
-      return Promise.reject(error)
     })
+  }
+
+  /**
+   * Sets retry configuration.
+   *
+   * @param {Object} config
+   * @param {string[]} [config.methods=["get", "head", "options"]] HTTP methods to retry (lowercase)
+   * @param {number[]} [config.statusCodes=[401, 403]] status codes to retry
+   * @param {number} [config.count=3] maximum number of retries
+   * @param {number|Function} [config.delay=300*count] a delay in ms or a function that takes the number of current retries and returns a delay in ms
+   */
+  setRetry(config = {}) {
+    const methods = config.methods || ["get", "head", "options"]
+    const statusCodes = config.statusCodes || [401, 403]
+    const count = config.count || 3
+    const delay = config.delay || (count => 300 * count) // TODO: use slowdown instead?
+
+    if (this._retryInterceptor) {
+      this._axios.interceptors.response.eject(this._retryInterceptor)
+    }
+
+    this._retryInterceptor = this._axios.interceptors.response.use(
+      undefined,
+      error => {
+        const retryCount = error.config?._retryCount ?? 0
+        const status = error.response?.status
+        if (methods.includes(error.config?.method) && statusCodes.includes(status) && retryCount < count) {
+          error.config._retryCount = retryCount + 1
+          if (error.config.data) {
+            error.config.data = JSON.parse(error.config.data)
+          }
+          return new Promise((resolve, reject) => {
+            setTimeout(() => {
+              this.request(error.config).then(resolve).catch(reject)
+            }, (() => typeof delay === "function" ? delay(retryCount) : delay)())
+          })
+        }
+        return Promise.reject(error)
+      })
   }
 
   request(config) {

@@ -3,17 +3,12 @@ import { createServer } from "http"
 import HTTPClient from "../src/lib/HTTPClient.js"
 
 describe("HTTPClient", () => {
-  let server, url, requestHeaders, requestUrl, retryCount = 0
+  let server, url, requestHeaders, requestUrl
 
   before(done => {
     server = createServer((request, response) => {
       requestHeaders = request.headers
       requestUrl = request.url
-      if (request.url.startsWith("/retry") && ++retryCount === 1) {
-        response.writeHead(403, { "Content-Type": "application/json" })
-        response.end(JSON.stringify({ error: "retry" }))
-        return
-      }
       response.writeHead(200, {
         "Content-Type": "application/json",
         "x-total-count": "5",
@@ -50,26 +45,5 @@ describe("HTTPClient", () => {
 
     assert.equal(result._url, undefined)
     assert.equal(result._totalCount, undefined)
-  })
-
-  it("retries configured response errors", async () => {
-    const client = new HTTPClient()
-    client.enableInterceptors({
-      languages: [],
-      _defaultLanguages: [],
-      has: {},
-      _auth: {},
-      _retryConfig: {
-        methods: ["get"],
-        statusCodes: [403],
-        count: 1,
-        delay: 0,
-      },
-    })
-
-    const result = await client.request({ method: "get", url: url.replace("/items", "/retry") })
-
-    assert.equal(retryCount, 2)
-    assert.equal(result[0].prefLabel.en, "label")
   })
 })

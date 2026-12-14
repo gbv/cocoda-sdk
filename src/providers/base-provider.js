@@ -330,9 +330,6 @@ export class BaseProvider {
 
     this._config = {}
 
-    // Set default retry config
-    this.setRetryConfig()
-
     this.client = client || new HTTPClient({
       timeout: this._jskos && this._jskos.timeout ? this._jskos.timeout : timeout_default,
       logRequest: registry.logRequest,
@@ -518,6 +515,10 @@ export class BaseProvider {
       : Promise.reject(new Error("/checkAuth endpoint not available"))
   }
 
+  setRetryConfig(config) {
+    this.client.setRetry(config)
+  }
+
   /**
    * Preparation to be executed before init. Should be overwritten by subclasses.
    *
@@ -552,30 +553,6 @@ export class BaseProvider {
     this._auth.key = key
     this._auth.bearerToken = bearerToken
   }
-
-  /**
-   * Sets retry configuration.
-   *
-   * @param {Object} config
-   * @param {string[]} [config.methods=["get", "head", "options"]] HTTP methods to retry (lowercase)
-   * @param {number[]} [config.statusCodes=[401, 403]] status codes to retry
-   * @param {number} [config.count=3] maximum number of retries
-   * @param {number|Function} [config.delay=300*count] a delay in ms or a function that takes the number of current retries and returns a delay in ms
-   */
-  setRetryConfig(config = {}) {
-    this._retryConfig = Object.assign({
-      methods: ["get", "head", "options"],
-      statusCodes: [401, 403],
-      count: 3,
-      delay: (count) => {
-        return 300 * count
-      },
-    }, config)
-  }
-
-
-
-
 
   /**
    * Returns suggestion result in OpenSearch Suggest Format.

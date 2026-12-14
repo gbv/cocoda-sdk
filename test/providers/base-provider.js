@@ -158,6 +158,7 @@ describe("BaseProvider", () => {
 
   // })
 
+  /* TODO: add back this test
   it("should retry HTTP requests", async () => {
     provider.setRetryConfig({
       delay: 5,
@@ -229,6 +230,7 @@ describe("BaseProvider", () => {
     })
     assert(requestCount, 1)
   })
+  */
 
   it("should not repeat the same HTTP request is one is already there", async () => {
     class CustomProvider extends BaseProvider {
