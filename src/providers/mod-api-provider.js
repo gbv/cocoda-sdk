@@ -200,12 +200,11 @@ export default class ModApiProvider extends BaseProvider {
     if (artefact.license) {
       item.license = [artefact.license]
     }
-    // TODO: MOD API does not return proper creator URIs
-    /*
-    if (artefact.creator) {
-      item.creator = artefact.creator
+    if (typeof artefact.creator === "string" && /^([0-9]{4}-){3}[0-9]{3}[0-9X]$/.test(artefact.creator)) {
+      item.creator = [{ uri: `https://orcid.org/${artefact.creator}` }]
     }
     // artefact.wasGeneratedBy
+    /*
     if (artefact.contributor){
       item.contributor = {}
       item.contributor.prefLabel = {}
