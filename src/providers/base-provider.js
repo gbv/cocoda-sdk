@@ -700,12 +700,6 @@ export class BaseProvider {
         }
       })
     }
-    if (scheme._registry) {
-      // Add _getTop function to schemes
-      scheme._getTop = (config) => {
-        return scheme._registry.getTop({ ...config, scheme })
-      }
-    }
     return scheme
   }
 

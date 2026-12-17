@@ -29,7 +29,7 @@ const registry = cdk.initializeRegistry({
     console.log(`Found scheme ${id}, it was initialized with ${schemeRegistry._jskos.provider} (${schemeRegistry._jskos.api})`)
     console.log(`Loading top concepts for ${id}...`)
     try {
-      const top = await scheme._getTop() // or = await schemeRegistry.getTop({scheme})
+      const top = await schemeRegistry.getTop({scheme})
       console.log(`Loaded ${top.length} top concepts.`)
       const search = "Europ"
       const concepts = await schemeRegistry.search({scheme, search, limit: 3})
